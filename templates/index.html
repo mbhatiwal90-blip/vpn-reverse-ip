@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🛡️ VPN Detector Pro - Reverse IP</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', sans-serif;
+            background: #0f1923;
+            color: #e0e0e0;
+            min-height: 100vh;
+        }
+        .header {
+            background: linear-gradient(135deg, #1a2332, #0d7377);
+            padding: 25px;
+            text-align: center;
+            border-bottom: 2px solid #14a085;
+        }
+        .header h1 { color: #14a085; font-size: 28px; }
+        .header p { color: #8fa4b8; margin-top: 5px; }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .api-key-section {
+            background: #1a2332;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .api-key-section input {
+            flex: 1;
+            padding: 10px;
+            background: #0f1923;
+            border: 1px solid #2a3a4a;
+            color: #e0e0e0;
+            border-radius: 5px;
+        }
+        
+        .main-form {
+            background: #1a2332;
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            border: 1px solid #2a3a4a;
+        }
+        .input-row {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        .input-row input {
+            flex: 1;
+            min-width: 250px;
+            padding: 12px 18px;
+            background: #0f1923;
+            border: 2px solid #2a3a4a;
+            color: #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+        .input-row input:focus {
+            outline: none;
+            border-color: #14a085;
+        }
+        
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #14a085, #0d7377);
+            color: white;
+        }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 5px 20px rgba(20,160,133,0.4); }
+        .btn-secondary { background: #2a3a4a; color: #e0e0e0; }
+        
+        .tabs {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 20px;
+        }
+        .tab {
+            padding: 10px 20px;
+            background: #1a2332;
+            border: 1px solid #2a3a4a;
+            border-radius: 8px 8px 0 0;
+            cursor: pointer;
+            color: #8fa4b8;
+        }
+        .tab.active {
+            background: #14a085;
+            color: white;
+            border-color: #14a085;
+        }
+        
+        .result-section {
+            background: #1a2332;
+            border-radius: 12px;
+            border: 1px solid #2a3a4a;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        .section-header {
+            background: #0d2137;
+            padding: 15px 20px;
+            font-size: 18px;
+            font-weight: 600;
+            border-bottom: 1px solid #2a3a4a;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .section-content {
+            padding: 20px;
+        }
+        
+        .status-badge {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            display: inline-block;
+        }
+        .badge-vpn { background: #ff4757; color: white; }
+        .badge-clean { background: #2ed573; color: white; }
+        .badge-warn { background: #ffa502; color: white; }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        th {
+            background: #0d2137;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #14a085;
+        }
+        td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #1e3347;
+        }
+        tr:hover td { background: #1e3347; }
+        
+        .domain-list {
+            max-height: 300px;
+            overflow-y: auto;
+            columns: 2;
+        }
+        .domain-item {
+            padding: 5px 10px;
+            color: #60c0bf;
+            font-family: monospace;
+            break-inside: avoid;
+        }
+        
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 15px;
+        }
+        
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #1e3347;
+        }
+        .info-label { color: #8fa4b8; }
+        .info-value { color: #60c0bf; font-weight: 500; }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #8fa4b8;
+        }
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #2a3a4a;
+            border-top: 4px solid #14a085;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        
+        @media (max-width: 768px) {
+            .grid-2 { grid-template-columns: 1fr; }
+            .domain-list { columns: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🛡️ VPN Detector Pro - Full IP Intelligence</h1>
+        <p>Reverse IP | DNS | WHOIS | Geo Location | Abuse Check</p>
+    </div>
+    
+    <div class="container">
+        <!-- API Key -->
+        <div class="api-key-section">
+            <span style="color: #8fa4b8;">🔑 API Key:</span>
+            <input type="text" id="apiKey" placeholder="Enter AbuseIPDB API Key">
+            <button class="btn-secondary" onclick="saveApiKey()">💾 Save</button>
+        </div>
+        
+        <!-- Main Form -->
+        <div class="main-form">
+            <div class="input-row">
+                <input type="text" id="ipInput" placeholder="Enter IP Address (e.g., 8.8.8.8)">
+                <button class="btn-primary" onclick="fullCheck()">🔍 Full Analysis</button>
+                <button class="btn-secondary" onclick="quickCheck()">⚡ Quick Check</button>
+            </div>
+        </div>
+        
+        <!-- Results -->
+        <div id="results"></div>
+        
+        <!-- Quick Actions -->
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px;">
+            <button class="btn-secondary" onclick="reverseOnly()">🔄 Reverse IP Only</button>
+            <button class="btn-secondary" onclick="dnsOnly()">📡 DNS Lookup</button>
+            <button class="btn-secondary" onclick="whoisOnly()">📋 WHOIS Only</button>
+        </div>
+    </div>
+
+    <script>
+        let apiKey = localStorage.getItem('abuseipdb_key') || '';
+        document.getElementById('apiKey').value = apiKey;
+        
+        function saveApiKey() {
+            apiKey = document.getElementById('apiKey').value.trim();
+            localStorage.setItem('abuseipdb_key', apiKey);
+            showNotification('API Key saved!');
+        }
+        
+        function showLoading() {
+            document.getElementById('results').innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>Analyzing IP... This may take a few seconds</p>
+                </div>
+            `;
+        }
+        
+        function showNotification(msg) {
+            const notif = document.createElement('div');
+            notif.style.cssText = 'position:fixed;top:20px;right:20px;background:#14a085;color:white;padding:15px 25px;border-radius:8px;z-index:9999;';
+            notif.textContent = msg;
+            document.body.appendChild(notif);
+            setTimeout(() => notif.remove(), 3000);
+        }
+        
+        async function fullCheck() {
+            const ip = document.getElementById('ipInput').value.trim();
+            if(!ip) return alert('Enter IP address');
+            showLoading();
+            
+            try {
+                const res = await fetch('/api/check-ip-full', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ip_address: ip, api_key: apiKey})
+                });
+                const data = await res.json();
+                displayFullResults(data);
+            } catch(e) {
+                document.getElementById('results').innerHTML = `<p style="color:red;">Error: ${e.message}</p>`;
+            }
+        }
+        
+        async function quickCheck() {
+            const ip = document.getElementById('ipInput').value.trim();
+            if(!ip || !apiKey) return alert('IP and API key required');
+            showLoading();
+            
+            try {
+                const res = await fetch('/api/check-ip', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ip_address: ip, api_key: apiKey})
+                });
+                const data = await res.json();
+                displayQuickResults(data);
+            } catch(e) {
+                document.getElementById('results').innerHTML = `<p style="color:red;">Error: ${e.message}</p>`;
+            }
+        }
+        
+        async function reverseOnly() {
+            const ip = document.getElementById('ipInput').value.trim();
+            if(!ip) return alert('Enter IP address');
+            showLoading();
+            
+            const res = await fetch('/api/reverse-ip', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ip_address: ip})
+            });
+            const data = await res.json();
+            displayReverseResults(data);
+        }
+        
+        async function dnsOnly() {
+            const ip = document.getElementById('ipInput').value.trim();
+            if(!ip) return alert('Enter IP address');
+            showLoading();
+            
+            const res = await fetch('/api/dns-lookup', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ip_address: ip})
+            });
+            const data = await res.json();
+            displayDNSResults(data);
+        }
+        
+        async function whoisOnly() {
+            const ip = document.getElementById('ipInput').value.trim();
+            if(!ip) return alert('Enter IP address');
+            showLoading();
+            
+            const res = await fetch('/api/whois', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ip_address: ip})
+            });
+            const data = await res.json();
+            displayWHOISResults(data);
+        }
+        
+        function displayFullResults(data) {
+            let html = '';
+            
+            // AbuseIPDB Section
+            if(data.abuseipdb && !data.abuseipdb.error) {
+                const ab = data.abuseipdb;
+                const badge = ab.is_vpn ? 'badge-vpn' : 'badge-clean';
+                const status = ab.is_vpn ? '🔴 VPN/PROXY DETECTED' : '🟢 CLEAN IP';
+                
+                html += `
+                <div class="result-section">
+                    <div class="section-header">🛡️ AbuseIPDB Check</div>
+                    <div class="section-content">
+                        <span class="status-badge ${badge}">${status}</span>
+                        <table style="margin-top:15px;">
+                            <tr><td class="info-label">IP</td><td class="info-value">${ab.ip_address}</td></tr>
+                            <tr><td class="info-label">Provider/ISP</td><td class="info-value">${ab.provider}</td></tr>
+                            <tr><td class="info-label">Usage Type</td><td class="info-value">${ab.usage_type}</td></tr>
+                            <tr><td class="info-label">Abuse Score</td><td class="info-value">${ab.abuse_score}%</td></tr>
+                            <tr><td class="info-label">Total Reports</td><td class="info-value">${ab.total_reports}</td></tr>
+                        </table>
+                    </div>
+                </div>`;
+            }
+            
+            // Reverse IP Section
+            if(data.reverse_ip) {
+                const rip = data.reverse_ip;
+                html += `
+                <div class="result-section">
+                    <div class="section-header">🔄 Reverse IP Lookup</div>
+                    <div class="section-content">
+                        <p><strong>Hostname:</strong> ${rip.hostname || 'N/A'}</p>
+                        <p><strong>Domains Hosted:</strong> ${rip.total_domains}</p>
+                        ${rip.domains_hosted.length > 0 ? `
+                        <div class="domain-list" style="margin-top:10px;">
+                            ${rip.domains_hosted.map(d => `<div class="domain-item">🌐 ${d}</div>`).join('')}
+                        </div>` : '<p style="color:#8fa4b8;">No domains found</p>'}
+                    </div>
+                </div>`;
+            }
+            
+            // DNS Section
+            if(data.dns) {
+                const dns = data.dns;
+                html += `
+                <div class="result-section">
+                    <div class="section-header">📡 DNS Records</div>
+                    <div class="section-content">
+                        ${Object.entries(dns).map(([key, val]) => `
+                            <p><strong>${key}:</strong> ${Array.isArray(val) ? val.join(', ') : (val || 'N/A')}</p>
+                        `).join('')}
+                    </div>
+                </div>`;
+            }
+            
+            // WHOIS Section
+            if(data.whois) {
+                const w = data.whois;
+                html += `
+                <div class="result-section">
+                    <div class="section-header">📋 WHOIS Information</div>
+                    <div class="section-content">
+                        <div class="grid-2">
+                            <div>
+                                <div class="info-row"><span class="info-label">Organization</span><span class="info-value">${w.organization || 'N/A'}</span></div>
+                                <div class="info-row"><span class="info-label">Registrar</span><span class="info-value">${w.registrar || 'N/A'}</span></div>
+                                <div class="info-row"><span class="info-label">Country</span><span class="info-value">${w.country || 'N/A'}</span></div>
+                            </div>
+                            <div>
+                                <div class="info-row"><span class="info-label">Created</span><span class="info-value">${w.creation_date || 'N/A'}</span></div>
+                                <div class="info-row"><span class="info-label">Updated</span><span class="info-value">${w.updated_date || 'N/A'}</span></div>
+                                <div class="info-row"><span class="info-label">Nameservers</span><span class="info-value">${w.name_servers || 'N/A'}</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            }
+            
+            // Geo Section
+            if(data.geo) {
+                const g = data.geo;
+                html += `
+                <div class="result-section">
+                    <div class="section-header">📍 Geolocation</div>
+                    <div class="section-content">
+                        <div class="grid-2">
+                            <div>
+                                <div class="info-row"><span class="info-label">Country</span><span class="info-value">${g.country || 'N/A'}</span></div>
+                                <div class="info-row"><span class="info-label">City</span><span class="info-value">${g.city || 'N/A'}</span></div>
+                                <div class="info-row"><span class="info-label">Region</span><span class="info-value">${g.region || 'N/A'}</span></div>
+                                <div class="info-row"><span class="info-label">ZIP</span><span class="info-value">${g.zip || 'N/A'}</span></div>
+                            </div>
+                            <div>
+                                <div class="info-row"><span class="info-label">Latitude</span><span class="info-value">${g.lat || 'N/A'}</span></div>
+                                <div class="info-row"><span class="info-label">Longitude</span><span class="info-value">${g.lon || 'N/A'}</span></div>
+                                <div class="info-row"><span class="info-label">Timezone</span><span class="info-value">${g.timezone || 'N/A'}</span></div>
+                                <div class="info-row"><span class="info-label">ASN</span><span class="info-value">${g.as || 'N/A'}</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            }
+            
+            document.getElementById('results').innerHTML = html || '<p>No results</p>';
+        }
+        
+        function displayQuickResults(data) {
+            if(data.error) {
+                document.getElementById('results').innerHTML = `<p style="color:red;">${data.error}</p>`;
+                return;
+            }
+            const badge = data.is_vpn ? 'badge-vpn' : 'badge-clean';
+            document.getElementById('results').innerHTML = `
+                <div class="result-section">
+                    <div class="section-header">⚡ Quick Check</div>
+                    <div class="section-content">
+                        <span class="status-badge ${badge}">${data.is_vpn ? '🔴 VPN' : '🟢 Clean'}</span>
+                        <p style="margin-top:10px;"><strong>Provider:</strong> ${data.provider}</p>
+                        <p><strong>Abuse Score:</strong> ${data.abuse_score}%</p>
+                    </div>
+                </div>`;
+        }
+        
+        // Similar display functions for reverse, DNS, WHOIS only...
+        function displayReverseResults(data) {
+            document.getElementById('results').innerHTML = `
+                <div class="result-section">
+                    <div class="section-header">🔄 Reverse IP</div>
+                    <div class="section-content">
+                        <p><strong>Hostname:</strong> ${data.hostname || 'N/A'}</p>
+                        <p><strong>Domains:</strong> ${data.total_domains}</p>
+                        ${data.domains_hosted?.map(d => `<p class="domain-item">${d}</p>`).join('') || ''}
+                    </div>
+                </div>`;
+        }
+        
+        function displayDNSResults(data) {
+            document.getElementById('results').innerHTML = `
+                <div class="result-section">
+                    <div class="section-header">📡 DNS Records</div>
+                    <div class="section-content">
+                        ${Object.entries(data).map(([k,v]) => 
+                            `<p><strong>${k}:</strong> ${Array.isArray(v) ? v.join(', ') : v}</p>`
+                        ).join('')}
+                    </div>
+                </div>`;
+        }
+        
+        function displayWHOISResults(data) {
+            document.getElementById('results').innerHTML = `
+                <div class="result-section">
+                    <div class="section-header">📋 WHOIS</div>
+                    <div class="section-content">
+                        ${data.error ? `<p style="color:red;">${data.error}</p>` : 
+                        Object.entries(data).map(([k,v]) => 
+                            `<p><strong>${k}:</strong> ${v}</p>`
+                        ).join('')}
+                    </div>
+                </div>`;
+        }
+    </script>
+</body>
+</html>
